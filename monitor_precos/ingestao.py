@@ -1,5 +1,6 @@
 """Leitura do arquivo enviado (CSV ou Excel)."""
 
+import csv
 import io
 import unicodedata
 from pathlib import Path
@@ -44,17 +45,38 @@ def _ler_csv(conteudo):
         # O Excel em português costuma salvar CSV nesta codificação.
         texto = conteudo.decode("cp1252", errors="replace")
 
-    if not texto.strip():
+    texto = texto.lstrip()
+    if not texto:
         raise ErroDeArquivo("O arquivo está vazio.")
 
-    cabecalho = texto.lstrip().splitlines()[0]
+    cabecalho = texto.splitlines()[0]
     separador = ";" if cabecalho.count(";") > cabecalho.count(",") else ","
+    _conferir_quantidade_de_campos(texto, separador)
 
     try:
         # dtype=str: nada é convertido aqui; quem interpreta é a limpeza.
-        return pd.read_csv(io.StringIO(texto), sep=separador, dtype=str)
+        # index_col=False: um separador sobrando no fim não desloca as colunas.
+        return pd.read_csv(
+            io.StringIO(texto), sep=separador, dtype=str, index_col=False
+        )
     except pd.errors.ParserError as erro:
         raise ErroDeArquivo(f"Não consegui ler o CSV: {erro}") from erro
+
+
+def _conferir_quantidade_de_campos(texto, separador):
+    """Recusa linhas com dados além das colunas do cabeçalho.
+
+    Sem isso o pandas cortaria o excesso em silêncio: "10,90" sem aspas em um
+    CSV separado por vírgulas viraria o preço 10.
+    """
+    linhas = csv.reader(io.StringIO(texto), delimiter=separador)
+    colunas = len(next(linhas))
+    for numero, campos in enumerate(linhas, start=2):
+        if any(campo.strip() for campo in campos[colunas:]):
+            raise ErroDeArquivo(
+                f"A linha {numero} tem mais campos que o cabeçalho. "
+                "Confira se valores com o separador estão entre aspas."
+            )
 
 
 def _ler_excel(conteudo):

@@ -157,3 +157,37 @@ Os três preços fora da curva plantados (monitor, leite e smartphone) são exat
 
 ### Mudança em banco.py
 A variável de ambiente `MONITOR_PRECOS_DB` permite apontar para outro arquivo de banco, para testar sem mexer nos seus dados.
+
+## Etapa 5: testes com pytest
+
+Um teste é uma função que chama o código e afirma (`assert`) qual deve ser o resultado. Se uma mudança futura quebrar algo, o teste avisa. Para rodar: `python -m pytest`.
+
+### Peças do pytest
+- Arquivos e funções começam com `test_`, e assim são encontrados.
+- **`parametrize`**: roda o mesmo teste com várias entradas. Alternativa: uma função para cada caso.
+- **`fixture`**: prepara algo que o teste pede pelo nome do parâmetro.
+- **`pytest.raises`**: passa só se o erro esperado acontecer.
+- **`pytest.ini`**: indica a pasta dos testes e permite importar `monitor_precos`.
+
+### conftest.py
+**`PRECOS`**: poucos dados, fáceis de calcular de cabeça. O CSV de exemplo é ruim para testar, porque não se sabe o resultado certo sem calcular de novo.
+**`montar_tabela`**: cria o `DataFrame`.
+**`conexao`**: banco `:memory:`, que existe só na memória, novo em cada teste. Assim um teste não interfere no outro.
+**`com_dados`**: o mesmo banco já preenchido.
+
+### test_limpeza.py
+`tabela` monta a entrada. `test_converter_preco`, `test_converter_data_em_varios_formatos`, `test_converter_data_invalida` e `test_limpar_texto` testam as conversões, incluindo o que deve ser recusado. Os demais testam `limpar`: contagem dos descartes, duplicatas e grafia, categoria herdada, arquivo sem categoria nenhuma e arquivo sem linha válida.
+
+### test_ingestao.py
+`enviado` imita o upload com um `BytesIO` (arquivo na memória). Os testes cobrem codificações, separadores, colunas extras, Excel, separador sobrando e arquivos com problema.
+
+### test_banco.py
+`categoria_de` consulta a categoria de um produto. Os testes cobrem reenvio sem duplicar, atualização de preço, regras de categoria, transação (erro no meio não grava nada) e limpeza do banco.
+
+### test_consultas.py
+Confere cada indicador com valores calculados à mão, o filtro de período, o mínimo de registros do outlier e o banco vazio.
+
+A interface (`app.py`) não tem teste automático; ela foi conferida abrindo no navegador.
+
+### Os dois erros que os testes encontraram
+Quando uma linha do CSV tinha mais campos que o cabeçalho, o pandas deslocava as colunas sem avisar. Correções em `ingestao.py`: `index_col=False` impede o deslocamento quando sobra um separador no fim; `_conferir_quantidade_de_campos` usa o módulo `csv` para recusar linhas com dados sobrando, em vez de cortá-los. Essa é a principal razão para testar: o erro não aparecia com o arquivo de exemplo.
