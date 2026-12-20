@@ -191,3 +191,25 @@ A interface (`app.py`) não tem teste automático; ela foi conferida abrindo no 
 
 ### Os dois erros que os testes encontraram
 Quando uma linha do CSV tinha mais campos que o cabeçalho, o pandas deslocava as colunas sem avisar. Correções em `ingestao.py`: `index_col=False` impede o deslocamento quando sobra um separador no fim; `_conferir_quantidade_de_campos` usa o módulo `csv` para recusar linhas com dados sobrando, em vez de cortá-los. Essa é a principal razão para testar: o erro não aparecia com o arquivo de exemplo.
+
+## Etapa 6: documentação e prints
+
+**README.md** é a página inicial do projeto no GitHub: diz o que ele faz, o problema, como rodar e mostra as telas.
+
+**requirements-dev.txt** tem o Playwright, usado só para os prints. Quem vai apenas usar o app não precisa baixá-lo.
+
+### scripts/capturar_telas.py
+**`TELAS`**: qual aba fotografar e com que altura de janela. **`esperar_servidor`**: pergunta repetidas vezes se o Streamlit já subiu. **`fotografar`**: abre um navegador sem janela, envia o CSV de exemplo, clica em cada aba e salva a imagem. **`main`**: cria um banco temporário, liga o Streamlit, chama `fotografar` e desliga o servidor mesmo se algo falhar. Alternativa: capturar à mão, e repetir a cada mudança na tela.
+
+## Para a entrevista
+
+- **O projeto em um minuto:** o problema, o caminho dos dados (arquivo → limpeza → banco → consultas → tela) e um resultado.
+- **Por que separar em módulos:** cada parte pode ser testada e trocada sozinha.
+- **Limpeza:** como tratou datas, moeda, nulos e duplicatas, e por que descartar em vez de preencher preço.
+- **Modelagem:** três tabelas, chaves primária e estrangeira, normalização, `UNIQUE`.
+- **SQL:** diferença entre `WHERE` e `HAVING`, `JOIN`, `GROUP BY`, e função de janela contra `GROUP BY`. Saiba explicar `ROW_NUMBER` e `LAG`.
+- **Segurança:** consultas parametrizadas contra injeção de SQL.
+- **Transação:** ou grava tudo, ou nada.
+- **Decisões:** `sqlite3` em vez de SQLAlchemy, preço em centavos, mediana em vez de média nos outliers.
+- **Testes:** o que é uma fixture e o erro de colunas deslocadas que eles encontraram.
+- **Limitações:** um usuário por vez, sem loja ou moeda diferente, outlier confunde alta real grande, gravação linha a linha é lenta para arquivos enormes, a interface não tem teste automático.
