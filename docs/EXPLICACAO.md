@@ -129,3 +129,31 @@ Alternativa: `FIRST_VALUE` e `LAST_VALUE`; o `LAST_VALUE` tem uma pegadinha com 
 
 ### Resultado com o arquivo de exemplo
 Os três preços fora da curva plantados (monitor, leite e smartphone) são exatamente os três encontrados. Médias, altas, quedas e quantidade de outliers foram conferidas com um cálculo separado em pandas.
+
+## Etapa 4: interface com Streamlit
+
+**Como o Streamlit funciona.** O `app.py` inteiro roda de novo, de cima para baixo, a cada clique. Cada comando `st.` desenha um elemento na página. Para lembrar de algo entre uma execução e outra, usa-se `st.session_state`.
+
+### Funções de app.py
+
+**`formatar_reais`, `formatar_percentual`, `formatar_data`**: deixam os valores no padrão brasileiro. A formatação fica só na tela; no banco os valores continuam números.
+
+**`mostrar_tabela`**: um dicionário diz o título e o formato de cada coluna, e serve para todas as tabelas. Alternativa: formatar tabela por tabela, repetindo código. Consequência: como viram texto, clicar no título ordena em ordem alfabética.
+
+**`importar`**: a sequência ler → limpar → gravar, em três linhas que usam os módulos prontos. A interface não sabe como limpar nem gravar.
+
+**`mostrar_relatorio`**: resumo do que foi gravado e, em uma caixa que abre, o que a limpeza descartou.
+
+**`barra_lateral`**: upload e botões. A importação só acontece no clique do botão. Alternativa: importar assim que o arquivo é escolhido, mas como o script roda a cada clique, ele seria regravado toda hora e voltaria logo depois de "Limpar banco". Apagar exige marcar uma caixa antes.
+
+**`escolher_periodo`**: dois campos de data limitados ao que existe no banco. `st.stop()` interrompe a execução quando o período é inválido.
+
+**`aba_categorias`, `aba_variacoes`, `aba_evolucao`, `aba_outliers`**: cada uma chama sua consulta e mostra gráfico ou tabela, com aviso quando não há resultado.
+
+**`main`**: monta a página. Com o banco vazio, mostra uma orientação e para ali.
+
+### .streamlit/config.toml
+`address = "localhost"` faz o app aceitar só o próprio computador; sem isso, outros aparelhos da rede conseguiriam abrir. `gatherUsageStats = false` desliga o envio de estatísticas.
+
+### Mudança em banco.py
+A variável de ambiente `MONITOR_PRECOS_DB` permite apontar para outro arquivo de banco, para testar sem mexer nos seus dados.

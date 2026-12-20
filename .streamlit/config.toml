@@ -1,0 +1,6 @@
+[server]
+# Só este computador consegue abrir o app.
+address = "localhost"
+
+[browser]
+gatherUsageStats = false

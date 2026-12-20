@@ -1,5 +1,6 @@
 """Criação das tabelas e gravação dos dados no SQLite."""
 
+import os
 import sqlite3
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -7,7 +8,11 @@ from pathlib import Path
 
 from monitor_precos.limpeza import SEM_CATEGORIA, chave
 
-CAMINHO_PADRAO = Path(__file__).resolve().parent.parent / "data" / "precos.db"
+# A variável de ambiente permite usar outro banco em testes e nos prints.
+CAMINHO_PADRAO = Path(
+    os.environ.get("MONITOR_PRECOS_DB")
+    or Path(__file__).resolve().parent.parent / "data" / "precos.db"
+)
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS categorias (
