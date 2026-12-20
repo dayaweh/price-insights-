@@ -58,3 +58,35 @@ Cria o CSV fictício: 24 produtos em 12 meses, mais sujeira (vazios, duplicatas,
 
 ### Resultado com o arquivo de exemplo
 303 linhas recebidas, 275 aproveitadas: 2 sem produto, 3 com data inválida, 9 com preço inválido e 14 duplicadas. 9 categorias foram preenchidas.
+
+## Etapa 2: banco de dados
+
+**SQL em poucas linhas.** Um banco relacional guarda dados em tabelas. `INSERT` adiciona, `SELECT` consulta, `UPDATE` altera e `DELETE` apaga. O SQLite é um banco que cabe em um único arquivo e já vem com o Python.
+
+**Por que `sqlite3` e não SQLAlchemy.** Com `sqlite3` o SQL aparece escrito no código, que é o que se quer aprender. SQLAlchemy ajuda em projetos maiores ou que trocam de banco, mas esconde parte do SQL.
+
+### O desenho das tabelas
+`categorias` ← `produtos` ← `precos`. Cada produto aponta para uma categoria, e cada preço aponta para um produto (chave estrangeira, `REFERENCES`). Assim o nome "Informática" é escrito uma vez só, e não em cada linha de preço. Isso se chama normalização. Alternativa: uma tabela só, mais simples, com texto repetido e sem o que juntar com `JOIN`.
+
+- `PRIMARY KEY`: o número que identifica cada linha.
+- `UNIQUE (produto_id, data)`: o próprio banco impede dois preços do mesmo produto no mesmo dia.
+- `CHECK (preco_centavos > 0)`: segunda barreira contra preço inválido.
+- `preco_centavos` inteiro: computadores guardam decimais com pequenos erros (`0.1 + 0.2` dá `0.30000000000000004`). Em centavos a conta é exata. Alternativa: `REAL`.
+- `data` como texto `AAAA-MM-DD`: o SQLite não tem um tipo de data próprio, e esse formato ordena corretamente.
+- `IF NOT EXISTS`: pode rodar toda vez sem apagar nada.
+
+### Funções de banco.py
+
+**`ResultadoGravacao`**: quantos preços são novos, atualizados ou já existiam iguais.
+
+**`conectar`**: usada com `with conectar() as conexao:`. O `@contextmanager` faz o que vem antes do `yield` rodar na entrada e o `finally` rodar na saída, mesmo com erro. Atenção: o `with` de uma conexão do `sqlite3` não a fecha, por isso criamos a nossa função. Alternativa: chamar `close()` à mão e esquecer um dia.
+
+**`gravar`**: percorre as linhas e insere cada preço. `ON CONFLICT ... DO UPDATE` (chamado *upsert*) atualiza o preço quando produto e data já existem, e o `WHERE` evita "atualizar" para o mesmo valor. `with conexao` é uma transação: se uma linha falhar, nenhuma é gravada. Os `?` são parâmetros: o valor vai separado do comando, o que impede injeção de SQL. Nunca monte SQL juntando textos. Alternativa: `dados.to_sql()` do pandas, mais curto, sem controle sobre repetidos.
+
+**`limpar_banco`**: apaga na ordem preços, produtos e categorias, para nenhuma linha ficar apontando para algo apagado.
+
+**`_contar_precos`**: `COUNT(*)` antes e depois mostra quantas linhas são novas.
+
+**`_obter_categoria`**: insere se não existir e devolve o `id`.
+
+**`_obter_produto`**: cria o produto ou, se já existe, atualiza a categoria. "Sem categoria" nunca substitui uma categoria conhecida. O nome mantém a primeira grafia gravada.
