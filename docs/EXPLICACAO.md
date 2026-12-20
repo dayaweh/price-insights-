@@ -90,3 +90,42 @@ Cria o CSV fictício: 24 produtos em 12 meses, mais sujeira (vazios, duplicatas,
 **`_obter_categoria`**: insere se não existir e devolve o `id`.
 
 **`_obter_produto`**: cria o produto ou, se já existe, atualiza a categoria. "Sem categoria" nunca substitui uma categoria conhecida. O nome mantém a primeira grafia gravada.
+
+## Etapa 3: consultas SQL
+
+Os cálculos são feitos pelo banco, e o pandas só recebe o resultado.
+
+### Vocabulário
+- `SELECT ... FROM`: quais colunas, de qual tabela. `AS` dá um apelido.
+- `WHERE`: filtra linhas. `ORDER BY`: ordena. `LIMIT`: corta a lista.
+- `JOIN ... ON`: junta tabelas pela ligação entre elas.
+- `GROUP BY`: resume várias linhas em uma por grupo, com `COUNT`, `AVG`, `MIN`, `MAX`.
+- `HAVING`: o `WHERE` que filtra os grupos, depois do `GROUP BY`.
+- `WITH nome AS (...)`: cria um resultado intermediário com nome (CTE), para montar a conta em passos.
+- **Função de janela** (`... OVER (...)`): calcula olhando várias linhas, **sem** juntá-las. `PARTITION BY` separa por grupo e `ORDER BY` define a ordem dentro dele.
+
+### Funções
+
+**`media_por_categoria`**: junta preços, produtos e categorias e agrupa por categoria. É a média de todos os registros do período. Alternativa: tirar a média de cada produto e depois a média das médias, que dá o mesmo peso a produtos com poucos registros.
+
+**`maiores_altas` e `maiores_quedas`**: chamam a mesma função com sentido `1` ou `-1`, evitando duas consultas quase iguais.
+
+**`_maiores_variacoes`**, em três passos:
+1. `numerados`: `ROW_NUMBER` numera os preços de cada produto do mais antigo ao mais novo (`do_inicio`) e ao contrário (`do_fim`).
+2. `extremos`: `MAX(CASE WHEN ...)` pega o preço da linha número 1 de cada ordem. `HAVING COUNT(*) >= 2` exclui quem tem um registro só.
+3. `variacoes`: `(final - inicial) * 100.0 / inicial`. O `100.0` evita divisão inteira, que cortaria os decimais.
+
+Alternativa: `FIRST_VALUE` e `LAST_VALUE`; o `LAST_VALUE` tem uma pegadinha com o tamanho da janela.
+
+**`listar_produtos`**: nomes para a caixa de seleção.
+
+**`periodo_disponivel`**: primeira e última data gravadas, para o filtro da tela.
+
+**`evolucao_preco`**: `LAG` busca o valor da linha anterior, o que dá a variação entre um registro e o seguinte. A primeira linha não tem anterior, então fica vazia. Alternativa: juntar a tabela com ela mesma, bem mais confuso.
+
+**`outliers`**: o SQLite não tem função de mediana, então ela é montada: numera os preços de cada produto do menor ao maior, conta quantos são (`COUNT(*) OVER`) e tira a média das posições do meio. Depois mostra os preços que se afastam mais que o limite. Mediana em vez de média: um erro de digitação dez vezes maior puxa a média para cima, mas quase não mexe na mediana. Alternativa: desvio padrão (z-score), também distorcido pelo próprio erro. Limitação: uma alta real muito grande ao longo do tempo também aparece.
+
+**`_periodo`** troca datas não informadas por limites bem amplos, então a consulta é sempre a mesma. **`_consultar`** executa o SQL com parâmetros e devolve um `DataFrame`.
+
+### Resultado com o arquivo de exemplo
+Os três preços fora da curva plantados (monitor, leite e smartphone) são exatamente os três encontrados. Médias, altas, quedas e quantidade de outliers foram conferidas com um cálculo separado em pandas.
